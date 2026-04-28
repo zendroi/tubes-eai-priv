@@ -1,0 +1,445 @@
+{
+  "info": {
+    "name": "Service-to-Service UTS",
+    "_postman_id": "8d0da8b8-707f-4db7-89c5-46e8ec70ec69",
+    "description": "Collection untuk tugas UTS integrasi antar layanan (UserService, FoodService, OrderService).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "user_base_url",
+      "value": "http://127.0.0.1:8001"
+    },
+    {
+      "key": "food_base_url",
+      "value": "http://127.0.0.1:8002"
+    },
+    {
+      "key": "order_base_url",
+      "value": "http://127.0.0.1:8003"
+    },
+    {
+      "key": "user_id",
+      "value": "1"
+    },
+    {
+      "key": "food_id",
+      "value": "1"
+    },
+    {
+      "key": "order_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "UserService",
+      "item": [
+        {
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('user_id', jsonData.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"User Postman\",\n  \"email\": \"user.postman@example.com\",\n  \"address\": \"Bandung\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": {
+              "raw": "{{user_base_url}}/api/users",
+              "host": [
+                "{{user_base_url}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{user_base_url}}/api/users",
+              "host": [
+                "{{user_base_url}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{user_base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{user_base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Jakarta\"\n}"
+            },
+            "url": {
+              "raw": "{{user_base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{user_base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User Order History (Consume OrderService)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{user_base_url}}/api/users/{{user_id}}/orders",
+              "host": [
+                "{{user_base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}",
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{user_base_url}}/api/users/{{user_id}}",
+              "host": [
+                "{{user_base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FoodService",
+      "item": [
+        {
+          "name": "Create Food",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('food_id', jsonData.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Food Postman\",\n  \"price\": 15000,\n  \"description\": \"Menu dari Postman\"\n}"
+            },
+            "url": {
+              "raw": "{{food_base_url}}/api/foods",
+              "host": [
+                "{{food_base_url}}"
+              ],
+              "path": [
+                "api",
+                "foods"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Food List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{food_base_url}}/api/foods",
+              "host": [
+                "{{food_base_url}}"
+              ],
+              "path": [
+                "api",
+                "foods"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Food By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{food_base_url}}/api/foods/{{food_id}}",
+              "host": [
+                "{{food_base_url}}"
+              ],
+              "path": [
+                "api",
+                "foods",
+                "{{food_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Food",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 17000\n}"
+            },
+            "url": {
+              "raw": "{{food_base_url}}/api/foods/{{food_id}}",
+              "host": [
+                "{{food_base_url}}"
+              ],
+              "path": [
+                "api",
+                "foods",
+                "{{food_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Food",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{food_base_url}}/api/foods/{{food_id}}",
+              "host": [
+                "{{food_base_url}}"
+              ],
+              "path": [
+                "api",
+                "foods",
+                "{{food_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "OrderService",
+      "item": [
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('order_id', jsonData.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{user_id}},\n  \"food_id\": {{food_id}},\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "{{order_base_url}}/api/orders",
+              "host": [
+                "{{order_base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Order By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{order_base_url}}/api/orders/{{order_id}}",
+              "host": [
+                "{{order_base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Order",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3,\n  \"status\": \"paid\"\n}"
+            },
+            "url": {
+              "raw": "{{order_base_url}}/api/orders/{{order_id}}",
+              "host": [
+                "{{order_base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Order By User ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{order_base_url}}/api/orders?user_id={{user_id}}",
+              "host": [
+                "{{order_base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Order",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{order_base_url}}/api/orders/{{order_id}}",
+              "host": [
+                "{{order_base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
