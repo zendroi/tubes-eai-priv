@@ -1,69 +1,178 @@
-# Tugas UTS Integrasi Aplikasi Enterprise (IAE) - Microservices Food Order
+# Tugas UTS IAE - Microservices Food Order
 
-Proyek ini adalah implementasi arsitektur Microservices menggunakan Laravel 11 untuk sistem pemesanan makanan, yang terdiri dari tiga layanan mandiri dan satu aplikasi *frontend* (*Customer Web App*).
+Project ini adalah implementasi microservices untuk sistem pemesanan makanan. Stack utama yang dipakai:
 
-## Arsitektur Layanan
+- Laravel untuk `user-service`, `food-service`, dan `order-service`
+- PostgreSQL sebagai database terpisah untuk setiap service
+- Hasura untuk auto-generated GraphQL dari tabel PostgreSQL
+- RabbitMQ untuk asynchronous order processing
+- Docker Compose agar semua anggota tim bisa menjalankan environment yang sama
 
-1. **User Service (Port 8001)**: Mengelola otentikasi (login/register) dan data pengguna.
-2. **Food Service (Port 8002)**: Mengelola katalog menu makanan, stok (*quantity*), dan harga.
-3. **Order Service (Port 8003)**: Mengelola transaksi pesanan, terintegrasi dengan User dan Food Service, serta menyediakan antarmuka Dashboard Admin Terpusat (Opsboard).
-4. **Customer Web App (Frontend)**: Aplikasi web interaktif untuk pelanggan menggunakan Vanilla JS, HTML, dan CSS dengan desain modern *Gradient Dark Noise*.
+## Arsitektur
 
-## Persyaratan Sistem
-- PHP 8.2+
-- Composer
-- MySQL (melalui XAMPP/MAMP/sejenisnya)
-- Node.js (opsional, tidak wajib)
-
-## Cara Menjalankan Proyek
-
-### 1. Menyiapkan Database
-Pastikan modul **Apache** dan **MySQL** di XAMPP Anda sudah berjalan. Proyek ini membutuhkan tiga *database* yang akan dibuat secara otomatis:
-- `user_service_db`
-- `food_service_db`
-- `order_service_db`
-
-Jalankan *script* persiapan *database* yang sudah kami sediakan di dalam folder utama:
-```bash
-# Melalui PowerShell
-.\seed_all.ps1
-```
-*Script ini akan melakukan reset penuh (`migrate:fresh`) dan mengisi data dummy (`--seed`) ke ketiga layanan.*
-
-### 2. Menjalankan Microservices
-Anda harus menyalakan ketiga server secara bersamaan di terminal yang berbeda. Buka 3 terminal baru:
-
-**Terminal 1 (User Service):**
-```bash
-cd user-service
-php artisan serve --port=8001
+```text
+User Service  : http://localhost:8001
+Food Service  : http://localhost:8002
+Order Service : http://localhost:8003
+Hasura        : http://localhost:8081/console
+RabbitMQ      : http://localhost:15672
 ```
 
-**Terminal 2 (Food Service):**
-```bash
-cd food-service
-php artisan serve --port=8002
+Database PostgreSQL:
+
+```text
+user-db  : localhost:5433 -> user_db
+food-db  : localhost:5434 -> food_db
+order-db : localhost:5435 -> order_db
 ```
 
-**Terminal 3 (Order Service):**
-```bash
-cd order-service
-php artisan serve --port=8003
+Credential default:
+
+```text
+PostgreSQL user/password : iae / iae
+RabbitMQ user/password   : iae / iae
+Hasura admin secret      : iae_admin
 ```
 
-### 3. Mengakses Aplikasi
+## Cara Menjalankan
 
-**A. Customer Web App (Pelanggan)**
-Buka *File Explorer*, arahkan ke folder `customer-app`, lalu klik dua kali pada file `index.html`.
-Atau jika menggunakan VS Code Live Server, jalankan *Live Server* pada file `index.html`.
-- **Fitur:** Register, Login, Lihat Menu, Order Makanan, Lihat Riwayat.
-- **Akun Dummy (Seeder):** 
-  - Email: `refykarta@example.com`
-  - Password: `password123`
+Pastikan Docker Desktop sudah berjalan, lalu jalankan dari folder root project:
 
-**B. Dashboard Admin (Opsboard)**
-Buka *browser* Anda dan kunjungi: `http://127.0.0.1:8003`
-- **Fitur:** Manajemen pengguna, manajemen makanan (tambah/edit stok & gambar), manajemen order, pemantauan status layanan secara *real-time*.
+```powershell
+docker compose up -d --build
+.\docker_seed_all.ps1
+docker compose ps
+```
 
-## Catatan Kebersihan Basis Data
-Tabel-tabel bawaan (*default*) dari Laravel seperti `jobs`, `failed_jobs`, `job_batches`, `cache`, dan `sessions` sengaja dihapus agar *database* menjadi sangat ringan dan bersih karena tidak digunakan di tingkat arsitektur *stateless API* ini.
+`hasura-init` akan selesai lalu statusnya `Exited (0)`. Itu normal karena tugasnya hanya apply metadata Hasura.
+
+## Verifikasi
+
+Health check:
+
+```powershell
+curl.exe http://localhost:8001/api/health
+curl.exe http://localhost:8002/api/health
+curl.exe http://localhost:8003/api/health
+```
+
+Hasura Console:
+
+```text
+http://localhost:8081/console
+```
+
+Masukkan admin secret:
+
+```text
+iae_admin
+```
+
+Contoh query Hasura:
+
+```graphql
+query {
+  users(limit: 5) {
+    id
+    name
+    email
+  }
+  foods(limit: 5) {
+    id
+    name
+    price
+    qty
+  }
+  orders(limit: 5) {
+    id
+    user_id
+    food_id
+    quantity
+    total_price
+    status
+  }
+}
+```
+
+## Demo RabbitMQ Async Order
+
+Buka GraphQL Order Service:
+
+```text
+http://localhost:8003/graphql
+```
+
+Jalankan mutation:
+
+```graphql
+mutation {
+  createOrder(user_id: 1, food_id: 1, quantity: 2) {
+    success
+    message
+    error
+    order {
+      id
+      quantity
+      total_price
+      status
+    }
+  }
+}
+```
+
+Alurnya:
+
+```text
+createOrder
+-> order dibuat status pending
+-> job masuk RabbitMQ queue iae_orders
+-> order-worker memproses job
+-> stok food berkurang
+-> order berubah menjadi created
+```
+
+Cek worker:
+
+```powershell
+docker compose logs --tail=120 order-worker
+```
+
+Cek RabbitMQ UI:
+
+```text
+http://localhost:15672
+```
+
+Login:
+
+```text
+iae / iae
+```
+
+## Dokumentasi Tambahan
+
+- `HASURA_RABBITMQ_DOCKER.md` berisi panduan teknis Docker, Hasura, PostgreSQL, dan RabbitMQ.
+- `GRAPHQL_SETUP.md` berisi contoh query dan mutation GraphQL manual.
+- `SERVICE_COMMUNICATION.md` berisi catatan komunikasi antar service.
+- `RINGKASAN_UNTUK_TEAM.md` berisi ringkasan progres untuk tim.
+
+## Stop dan Reset
+
+Stop container:
+
+```powershell
+docker compose down
+```
+
+Stop sekaligus hapus data volume:
+
+```powershell
+docker compose down -v
+```
+
+Setelah reset volume, jalankan ulang:
+
+```powershell
+docker compose up -d --build
+.\docker_seed_all.ps1
+```
