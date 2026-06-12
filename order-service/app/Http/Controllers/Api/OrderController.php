@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessOrder;
 use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class OrderController extends Controller
             'quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        $userResponse = Http::timeout(5)->get(
+        $userResponse = Http::timeout(30)->get(
             rtrim(config('services.user_service.url'), '/').'/api/users/'.$validated['user_id']
         );
 
@@ -39,7 +40,7 @@ class OrderController extends Controller
             ], 502);
         }
 
-        $foodResponse = Http::timeout(5)->get(
+        $foodResponse = Http::timeout(30)->get(
             rtrim(config('services.food_service.url'), '/').'/api/foods/'.$validated['food_id']
         );
 
@@ -61,18 +62,6 @@ class OrderController extends Controller
             ], 400);
         }
 
-        // Deduct quantity in FoodService
-        $updateFoodResponse = Http::timeout(5)->put(
-            rtrim(config('services.food_service.url'), '/').'/api/foods/'.$validated['food_id'],
-            ['qty' => $currentQty - $orderQty]
-        );
-
-        if (! $updateFoodResponse->successful()) {
-            return response()->json([
-                'message' => 'Failed to update food quantity in FoodService',
-            ], 502);
-        }
-
         $unitPrice = (float) ($food['price'] ?? 0);
         $totalPrice = $unitPrice * $orderQty;
 
@@ -84,8 +73,11 @@ class OrderController extends Controller
             'unit_price' => $unitPrice,
             'quantity' => $orderQty,
             'total_price' => $totalPrice,
-            'status' => 'created',
+            'status' => 'pending',
         ]);
+
+        // Dispatch job to process the order (deduct stock asynchronously)
+        ProcessOrder::dispatch($order);
 
         return response()->json($order, 201);
     }
@@ -117,7 +109,7 @@ class OrderController extends Controller
         ]);
 
         if (array_key_exists('user_id', $validated)) {
-            $userResponse = Http::timeout(5)->get(
+            $userResponse = Http::timeout(30)->get(
                 rtrim(config('services.user_service.url'), '/').'/api/users/'.$validated['user_id']
             );
 
@@ -133,7 +125,7 @@ class OrderController extends Controller
         }
 
         if (array_key_exists('food_id', $validated)) {
-            $foodResponse = Http::timeout(5)->get(
+            $foodResponse = Http::timeout(30)->get(
                 rtrim(config('services.food_service.url'), '/').'/api/foods/'.$validated['food_id']
             );
 

@@ -102,6 +102,11 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        DB::table('foods')->insert($foods);
+        foreach ($foods as $food) {
+            DB::table('foods')->updateOrInsert(
+                ['name' => $food['name']],
+                $food
+            );
+        }
     }
 }
