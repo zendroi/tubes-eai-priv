@@ -152,9 +152,7 @@ iae / iae
 ## Dokumentasi Tambahan
 
 - `HASURA_RABBITMQ_DOCKER.md` berisi panduan teknis Docker, Hasura, PostgreSQL, dan RabbitMQ.
-- `GRAPHQL_SETUP.md` berisi contoh query dan mutation GraphQL manual.
-- `SERVICE_COMMUNICATION.md` berisi catatan komunikasi antar service.
-- `RINGKASAN_UNTUK_TEAM.md` berisi ringkasan progres untuk tim.
+- Schema GraphQL manual setiap service ada di folder `graphql/schema.graphql` masing-masing service.
 
 ## Stop dan Reset
 
