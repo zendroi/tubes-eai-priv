@@ -96,11 +96,13 @@ query {
 
 ## Demo RabbitMQ Async Order
 
-Buka GraphQL Order Service:
+Gunakan Postman, Insomnia, atau GraphQL client lain untuk mengirim request POST ke GraphQL Order Service:
 
 ```text
 http://localhost:8003/graphql
 ```
+
+Jangan membuka URL tersebut langsung di browser tanpa query, karena endpoint akan membalas error `GraphQL Request must include query`.
 
 Jalankan mutation:
 
